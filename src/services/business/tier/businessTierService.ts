@@ -1,6 +1,6 @@
 import { business,businessTier,reward }  from "../../../db/barrel.js";
 import { db } from "../../../db/dbConfig.js";
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import type { Reward, Tier } from "../../../types/business.types.js";
 
 export async function getTierInfo(businessID: string){
@@ -13,63 +13,65 @@ export async function getTierInfo(businessID: string){
         .limit(1);
 
     if(tiersActivated?.activated){
-        const allTiers: Tier[] = await db
-        .select({
-            id: businessTier.id,
-            name: businessTier.tier_name,
-            points: businessTier.points_required
-        })
-        .from(businessTier)
-        .where(eq(businessTier.business_id, businessID))
+        const rows = await db
+            .select({
+                tierId: businessTier.id,
+                tierName: businessTier.tier_name,
+                tierPoints: businessTier.points_required,
 
-        if(allTiers.length == 0){
+                reward: {
+                    name: reward.name,
+                }
+            })
+            .from(businessTier)
+            .leftJoin(
+                reward,
+                eq(reward.tier, businessTier.id)
+            )
+            .where(eq(businessTier.business_id, businessID))
+            .orderBy(asc(businessTier.points_required));
+
+        if(rows.length == 0){
             return{
                 activated: tiersActivated.activated,
                 tiers: [{
                     name: "",
-                    points: 0
+                    points: 0,
+                    exclusiveRewards: []
                 }]
             };
         }
 
-        const rewards: Reward[] = await db
-            .select({
-                id: reward.id,
-                name: reward.name,
-                cost: reward.cost
-            })
-            .from(reward)
-            .where(eq(reward.business_id, businessID))
-
-        const rewardsByTier = rewards.reduce<Record<string, Reward[]>>((groups, reward) =>{
-            if(reward.tier === undefined){
-                return groups;
-            }
-
-            const tierRewards = groups[reward.tier];
-
-            if(tierRewards){
-                tierRewards.push(reward)
-            }else{
-                groups[reward.tier] = [reward];
-            }
-
-            return groups;
-        }, {})
+        const allTiers: Tier[] = Object.values(
+            rows.reduce((tiers, row) => {
+                if (!tiers[row.tierId]) {
+                    tiers[row.tierId] = {
+                        id: row.tierId,
+                        name: row.tierName,
+                        points: row.tierPoints,
+                        exclusiveRewards: []
+                    };
+                }
+        
+                if (row.reward) {
+                    tiers[row.tierId]!.exclusiveRewards!.push(row.reward);
+                }
+        
+                return tiers;
+            }, {} as Record<string, Tier>)
+        );
 
         return{
             activated: tiersActivated.activated,
-            tiers: allTiers.map(tier =>({
-                ...tier,
-                exclusiveRewards: rewardsByTier[tier.id] ?? []
-            }))
+            tiers: allTiers
         }; 
     } else {
         return{
             activated: tiersActivated!.activated,
             tiers: [{
                 name: "",
-                points: 0
+                points: 0,
+                exclusiveRewards: []
             }]
         }
     }
@@ -93,7 +95,8 @@ export async function updateTierActivation(businessId: string, activationStatus:
         activated: activationStatus,
         tiers: [{
             name: "",
-            points: 0
+            points: 0,
+            exclusiveRewards: []
         }]
     }
 }
@@ -113,20 +116,6 @@ export async function createTier(businessId: string, tierInfo: Tier){
             throw new Error("Theres already a tier with this name");
         };
 
-    if(tierInfo.exclusiveRewards){
-        tierInfo.exclusiveRewards.map(async (rewardInfo) => (
-            await db
-            .update(reward)
-            .set({
-                tier: tierInfo.id
-            })
-            .where(and(
-                eq(reward.business_id, businessId),
-                eq(reward.id, rewardInfo.id))
-            )
-        ))
-    };
-
     await db
         .insert(businessTier)
         .values({
@@ -142,6 +131,20 @@ export async function createTier(businessId: string, tierInfo: Tier){
 };
 
 export async function alterTier(businessId: string, tierInfo: Tier){
+    const [matchingTier] = await db
+    .select({
+        normalized_name: businessTier.normalized_name
+    })
+    .from(businessTier)
+    .where(and(
+            eq(businessTier.business_id, businessId),
+            eq(businessTier.normalized_name, tierInfo.name.trim())
+    ))
+
+    if(matchingTier){
+        throw new Error("Theres already a tier with this name");
+    };
+    
     await db
     .update(businessTier)
     .set({
@@ -152,19 +155,6 @@ export async function alterTier(businessId: string, tierInfo: Tier){
         eq(businessTier.business_id, businessId),
         eq(businessTier.id, tierInfo.id))
     );
-    if(tierInfo.exclusiveRewards){
-        tierInfo.exclusiveRewards.map(async (rewardInfo) => (
-            await db
-            .update(reward)
-            .set({
-                tier: tierInfo.id
-            })
-            .where(and(
-                eq(reward.business_id, businessId),
-                eq(reward.id, rewardInfo.id))
-            )
-        ))
-    }
 
     return{
         tierInfo

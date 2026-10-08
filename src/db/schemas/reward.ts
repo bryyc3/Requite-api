@@ -8,7 +8,7 @@ export const reward = mysqlTable("Reward", {
     name: varchar("name", {length: 255}).notNull(),
     normalized_name: varchar("normalized_name", { length: 255 }).notNull(),
     cost: int("cost").notNull(),
-    tier: varchar("tier", {length: 36}),
+    tier: varchar("tier", {length: 36}).references(() => businessTier.id,{onDelete: "set null"}),
     description: varchar("description", {length:255}),
     business_id: varchar("business_id", {length: 255}).references(() => business.id,{onDelete: "set null"})
 }, (table) => [
@@ -24,6 +24,6 @@ export const rewardRelations = relations(reward, ({ one }) => ({
 
     tier: one(businessTier, {
       fields: [reward.tier],
-      references: [businessTier.tier_name]
+      references: [businessTier.id]
     })
   }));

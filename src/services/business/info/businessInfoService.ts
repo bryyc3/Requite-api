@@ -23,8 +23,8 @@ export async function getBusinessOverview(ownerId: string, businessId: string){
         .limit(1);
 
     return{
-        businessName: businessInfo?.businessName,
-        businessLocation: businessInfo?.businessLocation,
+        name: businessInfo?.businessName,
+        location: businessInfo?.businessLocation,
         trackingSystems:{
             point_tracker: businessInfo?.pointTracker,
             visit_tracker: businessInfo?.visitTracker,

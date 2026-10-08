@@ -1,7 +1,6 @@
 import { type Request, type Response } from "express";
-import { alterReward, getRewards, removeReward, storeReward } from "../../../services/business/reward/businessRewardService.js";
+import { alterReward, getRewards, getTiers, removeReward, storeReward } from "../../../services/business/reward/businessRewardService.js";
 import { randomUUID } from "crypto";
-import { reward } from "../../../db/barrel.js";
 
 
 export async function businessRewards(req: Request, res: Response){
@@ -15,8 +14,10 @@ export async function businessRewards(req: Request, res: Response){
         }
 
         const rewards = await getRewards(businessId);
+        const tiers = await getTiers(businessId);
 
-        res.status(200).json(rewards);
+        console.log(rewards)
+        res.status(200).json({rewards, tiers});
 
     } catch(error){
         
@@ -71,11 +72,19 @@ export async function updateReward(req: Request, res: Response){
             })
         };
 
+        console.log(rewardInfo)
+
         const updatedReward = await alterReward(businessId, rewardInfo);
 
         res.status(200).json(updatedReward.rewardInfo)
 
     } catch(error){
+        if(error instanceof Error){
+            return res.status(400).json({
+                message: error.message
+            })
+        }
+        
         return res.status(400).json({
             success: false,
             message: "Something went wrong, please try again"

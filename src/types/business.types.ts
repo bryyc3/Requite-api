@@ -8,7 +8,7 @@ export type Reward={
     id: string;
     name: string;
     description?: string;
-    tier?: string;
+    tier?: TierReference;
     cost: number;
 }
 
@@ -16,5 +16,14 @@ export type Tier = {
     id: string,
     name: string,
     points: number,
-    exclusiveRewards?: Reward[]
+    exclusiveRewards?: RewardReference[]
+}
+
+export type TierReference = {
+    id: string, 
+    name: string,
+}
+
+export type RewardReference ={
+    name: string
 }

@@ -13,6 +13,7 @@ export async function businessTiers(req: Request, res: Response){
             })
         }
         const tierInfo = await getTierInfo(businessId);
+        
 
         res.status(200).json(tierInfo);
 
@@ -22,7 +23,6 @@ export async function businessTiers(req: Request, res: Response){
                 message: error.message
             })
         }
-        console.log(error)
         return res.status(400).json({
             success: false,
             message: "Something went wrong, please try again"
