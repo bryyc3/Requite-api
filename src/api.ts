@@ -1,5 +1,6 @@
 import express, { request } from 'express';
 import businessRoutes from './routes/businessRoutes.js';
+import memberRoutes from './routes/memberRoutes.js';
 import { businessStatus } from './middleware/businessStatus.js';
 import { toNodeHandler } from "better-auth/node";
 import { auth } from './utils/auth.js';
@@ -18,9 +19,10 @@ app.use(cors({
 
 app.use(express.json());
 
-app.all('/authorize/{*any}', toNodeHandler(auth));
+// app.all('/authorize/{*any}', toNodeHandler(auth));
 
 app.use("/business", businessRoutes);
+app.use("/member", memberRoutes);
 
 app.listen(port, () => {
     console.log(`Server running on port ${port}`);

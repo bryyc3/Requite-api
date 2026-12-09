@@ -1,6 +1,8 @@
 import mysql from 'mysql2';
 import dotenv from 'dotenv';
-import { drizzle } from 'drizzle-orm/mysql2'
+import { drizzle } from 'drizzle-orm/mysql2';
+import * as schema from "./barrel.js";
+
 
 dotenv.config();
 
@@ -11,4 +13,8 @@ const pool = mysql.createPool({
     database: process.env.MYSQLDATABASE!
 }).promise();
 
-export const db = drizzle(pool);
+export const db = drizzle({
+    client: pool,
+    schema,
+    mode: "default"
+});
